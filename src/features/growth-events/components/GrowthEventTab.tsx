@@ -22,6 +22,7 @@ const EVENT_ICONS: Record<GrowthEventType, string> = {
   dormancy_end: '☀️',
   death: '💀',
   division: '✂️',
+  location_change: '📍',
   other: '📝',
 }
 

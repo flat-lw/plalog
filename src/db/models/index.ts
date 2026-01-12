@@ -64,6 +64,7 @@ export type GrowthEventType =
   | 'dormancy_end'
   | 'death'
   | 'division'
+  | 'location_change'
   | 'other'
 
 export const GROWTH_EVENT_LABELS: Record<GrowthEventType, string> = {
@@ -75,6 +76,7 @@ export const GROWTH_EVENT_LABELS: Record<GrowthEventType, string> = {
   dormancy_end: '休眠終了',
   death: '枯死',
   division: '株分け',
+  location_change: '場所変更',
   other: 'その他',
 }
 
