@@ -57,6 +57,18 @@ export class GardenDatabase extends Dexie {
       dailyEnvironmentSummaries: 'id, locationId, date, [locationId+date]',
       userProfile: 'id',
     })
+
+    this.version(4).stores({
+      plants: 'id, name, currentLocationId, parentPlantId',
+      locations: 'id, name',
+      plantLocationHistory: 'id, plantId, locationId, movedAt, [plantId+movedAt]',
+      wateringLogs: 'id, plantId, timestamp, batchId, [plantId+timestamp]',
+      growthEvents: 'id, plantId, timestamp, eventType, [plantId+timestamp]',
+      floweringRecords: 'id, plantId, budDate, floweringDate, [plantId+budDate], [plantId+floweringDate]',
+      environmentLogs: 'id, locationId, timestamp, [locationId+timestamp]',
+      dailyEnvironmentSummaries: 'id, locationId, date, [locationId+date]',
+      userProfile: 'id',
+    })
   }
 }
 

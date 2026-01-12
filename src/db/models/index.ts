@@ -16,6 +16,8 @@ export interface Plant {
   isActive: boolean
   isDead?: boolean
   inheritedFrom?: InheritedInfo
+  parentPlantId?: string // 株分け元の植物ID
+  dividedAt?: Date // 株分け日時
   createdAt: Date
   updatedAt: Date
 }
@@ -61,6 +63,7 @@ export type GrowthEventType =
   | 'dormancy_start'
   | 'dormancy_end'
   | 'death'
+  | 'division'
   | 'location_change'
   | 'other'
 
@@ -72,6 +75,7 @@ export const GROWTH_EVENT_LABELS: Record<GrowthEventType, string> = {
   dormancy_start: '休眠開始',
   dormancy_end: '休眠終了',
   death: '枯死',
+  division: '株分け',
   location_change: '場所変更',
   other: 'その他',
 }

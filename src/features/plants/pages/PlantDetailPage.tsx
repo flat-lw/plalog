@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Droplets, Flower2, Calendar, ChevronRight, FileDown } from 'lucide-react'
+import { Droplets, Flower2, Calendar, ChevronRight, FileDown, Split } from 'lucide-react'
 import { db } from '@/db/database'
 import { Header, PageLayout } from '@/components/layout'
 import { Button, Modal } from '@/components/ui'
 import { PlantForm, type PlantFormData } from '@/features/plants'
+import { PlantDivisionModal } from '@/features/plants/components/PlantDivisionModal'
 import { WateringTab } from '@/features/watering/components/WateringTab'
 import { FloweringTab } from '@/features/flowering/components/FloweringTab'
 import { GrowthEventTab } from '@/features/growth-events/components/GrowthEventTab'
@@ -22,6 +23,7 @@ export function PlantDetailPage() {
   const { showToast } = useToast()
   const [activeTab, setActiveTab] = useState<TabType>('watering')
   const [isEditModalOpen, setIsEditModalOpen] = useState(false)
+  const [isDivisionModalOpen, setIsDivisionModalOpen] = useState(false)
   const [stablePlant, setStablePlant] = useState<Plant | null>(null)
 
   const plant = useLiveQuery(async () => {
@@ -55,6 +57,20 @@ export function PlantDetailPage() {
       updatedAt: new Date(loc.updatedAt),
     }
   }, [stablePlant?.currentLocationId])
+
+  // 親植物（株分け元）を取得
+  const parentPlant = useLiveQuery(async () => {
+    if (!stablePlant?.parentPlantId) return undefined
+    const p = await db.plants.get(stablePlant.parentPlantId)
+    if (!p) return null
+    return p
+  }, [stablePlant?.parentPlantId])
+
+  // 子植物（株分けで作成された植物）を取得
+  const childPlants = useLiveQuery(async () => {
+    if (!stablePlant?.id) return []
+    return plantRepository.getChildPlants(stablePlant.id)
+  }, [stablePlant?.id])
 
   // plantが有効な値の時のみstablePlantを更新
   useEffect(() => {
@@ -131,6 +147,11 @@ export function PlantDetailPage() {
     }
   }
 
+  const handleDivisionSuccess = (newPlantId: string) => {
+    showToast('株分けが完了しました')
+    navigate(`/plants/${newPlantId}`)
+  }
+
   const tabs = [
     { id: 'watering' as const, label: '水やり', icon: Droplets },
     { id: 'flowering' as const, label: '開花', icon: Flower2 },
@@ -144,6 +165,14 @@ export function PlantDetailPage() {
         showBack
         rightAction={
           <div className="flex gap-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => setIsDivisionModalOpen(true)}
+              title="株分け"
+            >
+              <Split size={16} />
+            </Button>
             <Button
               size="sm"
               variant="secondary"
@@ -186,6 +215,46 @@ export function PlantDetailPage() {
           )}
           {stablePlant.notes && (
             <p className="text-sm text-gray-600 mt-2">{stablePlant.notes}</p>
+          )}
+
+          {/* 株分け元植物 */}
+          {parentPlant && (
+            <div className="mt-3 pt-3 border-t">
+              <p className="text-xs text-gray-500 mb-1">株分け元</p>
+              <button
+                onClick={() => navigate(`/plants/${parentPlant.id}`)}
+                className="flex items-center text-sm text-primary-600 hover:text-primary-700 hover:underline"
+              >
+                {parentPlant.name}
+                <ChevronRight size={16} className="ml-1" />
+              </button>
+              {stablePlant.dividedAt && (
+                <p className="text-xs text-gray-500 mt-1">
+                  株分け日: {formatDate(new Date(stablePlant.dividedAt))}
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* 株分けされた植物 */}
+          {childPlants && childPlants.length > 0 && (
+            <div className="mt-3 pt-3 border-t">
+              <p className="text-xs text-gray-500 mb-1">
+                株分けで作成した植物 ({childPlants.length})
+              </p>
+              <div className="space-y-1">
+                {childPlants.map((child) => (
+                  <button
+                    key={child.id}
+                    onClick={() => navigate(`/plants/${child.id}`)}
+                    className="flex items-center text-sm text-primary-600 hover:text-primary-700 hover:underline"
+                  >
+                    {child.name}
+                    <ChevronRight size={16} className="ml-1" />
+                  </button>
+                ))}
+              </div>
+            </div>
           )}
         </div>
 
@@ -231,6 +300,13 @@ export function PlantDetailPage() {
           </Button>
         </div>
       </Modal>
+
+      <PlantDivisionModal
+        isOpen={isDivisionModalOpen}
+        onClose={() => setIsDivisionModalOpen(false)}
+        plant={stablePlant}
+        onSuccess={handleDivisionSuccess}
+      />
     </>
   )
 }
