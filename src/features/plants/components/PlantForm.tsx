@@ -16,6 +16,7 @@ export interface PlantFormData {
   name: string
   species?: string
   currentLocationId?: string
+  parentPlantId?: string
   acquiredAt?: Date
   notes?: string
   isDead?: boolean
@@ -26,6 +27,7 @@ export function PlantForm({ plant, onSubmit, onCancel }: PlantFormProps) {
   const [name, setName] = useState(plant?.name || '')
   const [species, setSpecies] = useState(plant?.species || '')
   const [locationId, setLocationId] = useState(plant?.currentLocationId || '')
+  const [parentPlantId, setParentPlantId] = useState(plant?.parentPlantId || '')
   const [acquiredAt, setAcquiredAt] = useState(
     plant?.acquiredAt ? formatDateForInput(plant.acquiredAt) : ''
   )
@@ -36,6 +38,11 @@ export function PlantForm({ plant, onSubmit, onCancel }: PlantFormProps) {
   )
 
   const locations = useLiveQuery(() => db.locations.toArray())
+  const allPlants = useLiveQuery(async () => {
+    const plants = await db.plants.where('isActive').equals(1).toArray()
+    // 編集時は自分自身を除外
+    return plant ? plants.filter(p => p.id !== plant.id) : plants
+  }, [plant?.id])
   const fileInputRef = useRef<HTMLInputElement>(null)
   const { isImporting, error, importFromFile, clearError } = useImportPassport()
 
@@ -72,6 +79,7 @@ export function PlantForm({ plant, onSubmit, onCancel }: PlantFormProps) {
       name: name.trim(),
       species: species.trim() || undefined,
       currentLocationId: locationId || undefined,
+      parentPlantId: parentPlantId || undefined,
       acquiredAt: acquiredAt ? new Date(acquiredAt) : undefined,
       notes: notes.trim() || undefined,
       isDead,
@@ -83,6 +91,13 @@ export function PlantForm({ plant, onSubmit, onCancel }: PlantFormProps) {
     value: loc.id,
     label: loc.name,
   }))
+
+  const plantOptions = (allPlants || [])
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((p) => ({
+      value: p.id,
+      label: p.species ? `${p.name} (${p.species})` : p.name,
+    }))
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
@@ -166,6 +181,14 @@ export function PlantForm({ plant, onSubmit, onCancel }: PlantFormProps) {
         onChange={(e) => setLocationId(e.target.value)}
         options={locationOptions}
         placeholder="選択してください"
+      />
+
+      <Select
+        label="親植物"
+        value={parentPlantId}
+        onChange={(e) => setParentPlantId(e.target.value)}
+        options={plantOptions}
+        placeholder="選択してください（任意）"
       />
 
       <Input
