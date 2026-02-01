@@ -2,6 +2,12 @@ import { db } from '../database'
 import type { Plant, WateringLog, GrowthEvent, FloweringRecord } from '../models'
 import { v4 as uuidv4 } from 'uuid'
 
+export interface BulkLocationChangeOptions {
+  plantIds: string[]
+  newLocationId: string
+  timestamp?: Date
+}
+
 export interface DivisionOptions {
   newPlantName: string
   copyWateringLogs?: boolean
@@ -167,5 +173,43 @@ export const plantRepository = {
     })
 
     return newPlantId
+  },
+
+  async bulkChangeLocation(options: BulkLocationChangeOptions): Promise<void> {
+    const { plantIds, newLocationId, timestamp } = options
+    const eventTimestamp = timestamp || new Date()
+
+    // 新しい場所名を取得
+    const newLocation = await db.locations.get(newLocationId)
+    const newLocationName = newLocation?.name || '不明'
+
+    // 植物ごとに処理
+    for (const plantId of plantIds) {
+      const plant = await db.plants.get(plantId)
+      if (!plant || !plant.isActive) continue
+
+      // 現在の場所が同じ場合はスキップ
+      if (plant.currentLocationId === newLocationId) continue
+
+      // 変更前の場所名を取得
+      const oldLocationName = plant.currentLocationId
+        ? (await db.locations.get(plant.currentLocationId))?.name || '不明'
+        : 'なし'
+
+      // 場所変更イベントを記録
+      await db.growthEvents.add({
+        id: uuidv4(),
+        plantId,
+        timestamp: eventTimestamp,
+        eventType: 'location_change',
+        notes: `${oldLocationName} → ${newLocationName}`,
+      })
+
+      // 植物の場所を更新
+      await db.plants.update(plantId, {
+        currentLocationId: newLocationId,
+        updatedAt: new Date(),
+      })
+    }
   },
 }

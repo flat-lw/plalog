@@ -1,15 +1,16 @@
 import { useState } from 'react'
-import { Plus, Search, X } from 'lucide-react'
+import { Plus, Search, X, MapPin } from 'lucide-react'
 import { Header, PageLayout, HamburgerMenu } from '@/components/layout'
-import { Modal } from '@/components/ui'
+import { Modal, Button } from '@/components/ui'
 import { FAB } from '@/components/common'
-import { PlantList, PlantForm, type PlantFormData } from '@/features/plants'
+import { PlantList, PlantForm, type PlantFormData, BulkLocationChangeModal } from '@/features/plants'
 import { plantRepository } from '@/db/repositories'
 import { useToast } from '@/hooks/useToast'
 
 export function PlantListPage() {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isModalOpen, setIsModalOpen] = useState(false)
+  const [isBulkLocationModalOpen, setIsBulkLocationModalOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const { showToast } = useToast()
 
@@ -25,6 +26,16 @@ export function PlantListPage() {
         title="植物"
         showMenu
         onMenuClick={() => setIsMenuOpen(true)}
+        rightAction={
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => setIsBulkLocationModalOpen(true)}
+            title="一括場所変更"
+          >
+            <MapPin size={16} />
+          </Button>
+        }
       />
       <PageLayout>
         {/* 検索フィールド */}
@@ -66,6 +77,11 @@ export function PlantListPage() {
           onCancel={() => setIsModalOpen(false)}
         />
       </Modal>
+
+      <BulkLocationChangeModal
+        isOpen={isBulkLocationModalOpen}
+        onClose={() => setIsBulkLocationModalOpen(false)}
+      />
     </>
   )
 }
